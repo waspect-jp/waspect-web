@@ -14,12 +14,14 @@ interface Props {
   lang?: Lang;
   /** Error pages: no canonical/hreflang, robots noindex, language switch goes home. */
   noindex?: boolean;
-  /** false for Japanese-only pages: no hreflang, and the language switch goes to /en/. */
+  /** false for a page with no twin in the other language (an untranslated newsletter issue): no hreflang. */
   alternates?: boolean;
+  /** Where the language switch goes, when it is not the same path in the other language. */
+  switchUrl?: string;
 }
 
 const { title, description = '', activePage = '', ogImage, lang = 'ja', noindex = false, alternates = true } = Astro.props;
-const switchUrl = noindex || !alternates ? (lang === 'ja' ? '/en/' : '/') : undefined;
+const switchUrl = Astro.props.switchUrl ?? (noindex ? (lang === 'ja' ? '/en/' : '/') : undefined);
 const currentPath = Astro.url.pathname;
 ---
 

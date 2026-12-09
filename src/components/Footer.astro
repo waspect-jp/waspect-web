@@ -74,7 +74,7 @@ const switchUrl = Astro.props.switchUrl ?? switchLangPath(lang, currentPath.repl
       <div class="lg:col-span-3">
         <p class="small font-bold text-ink">{t(lang, 'footer.newsletter')}</p>
         <p class="small muted mt-4 leading-relaxed">{t(lang, 'footer.newsletter.desc')}</p>
-        <a class="small link mt-2 inline-flex min-h-9 items-center" href="/newsletter/" hreflang="ja">{t(lang, 'footer.newsletter.archive')}</a>
+        <a class="small link mt-2 inline-flex min-h-9 items-center" href={localePath(lang, '/newsletter')}>{t(lang, 'footer.newsletter.archive')}</a>
         <form
           id="newsletter-form"
           class="mt-4 flex flex-col gap-2"

@@ -12,17 +12,23 @@ import { z } from 'astro/zod';
 const newsletter = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/newsletter' }),
   schema: z.object({
-    title: z.string().min(1).max(60),
+    // An English issue with the same date and edition is the Japanese issue's translation.
+    lang: z.enum(['ja', 'en']).default('ja'),
+    title: z.string().min(1).max(80),
     edition: z.enum(['history', 'ai-news']),
     date: z.coerce.date(),
-    lead: z.string().min(1).max(160),
+    lead: z.string().min(1).max(240),
     // Pages CMS writes empty optional fields as '' or null, so accept both.
-    takeaway: z.string().max(300).nullish(),
-    // X counts Japanese characters double (280 = 140) and the issue link as 23.
-    x_post: z.string().max(120).nullish(),
+    takeaway: z.string().max(400).nullish(),
+    x_post: z.string().nullish(),
     cover: z.string().nullish(),
     cover_alt: z.string().nullish(),
     draft: z.boolean().default(true),
+  })
+  // X allows 280, counts Japanese characters double and the issue link as 23.
+  .refine(({ lang, x_post }) => (x_post ?? '').length <= (lang === 'ja' ? 120 : 250), {
+    message: 'Too long for X with the link: at most 120 characters in Japanese, 250 in English.',
+    path: ['x_post'],
   }),
 });
 

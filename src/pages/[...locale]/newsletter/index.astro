@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import Icon from '../../../components/Icon.astro';
+import { t, localePath, getStaticPaths as gsp, type Lang } from '../../../i18n/utils';
+import { jp } from '../../../i18n/jp';
+import { editionLabel, formatIssueDate, getIssues, issuePath } from '../../../lib/newsletter';
+
+export const getStaticPaths = gsp;
+const { lang } = Astro.props as { lang: Lang };
+const T = (key: string) => jp(lang, t(lang, key));
+const J = (html: string) => jp(lang, html);
+
+const issues = (await getIssues()).filter((issue) => issue.data.lang === lang);
+const other: Lang = lang === 'ja' ? 'en' : 'ja';
+---
+
+<BaseLayout title={t(lang, 'newsletter.meta.title')} description={t(lang, 'newsletter.meta.desc')} activePage="newsletter" lang={lang}>
+  <section class="pt-10 pb-12 lg:pt-20 lg:pb-16">
+    <div class="wrap">
+      <div class="hero-stage max-w-[44rem]">
+        <span class="chip">{t(lang, 'newsletter.eyebrow')}</span>
+        <h1 class="h1 mt-5"><span class="latin">{t(lang, 'newsletter.name')}</span></h1>
+        <p class="lead mt-6" set:html={T('newsletter.lead')} />
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href="#newsletter-email" class="btn btn-primary btn-lg w-full sm:w-auto" data-subscribe>
+            {t(lang, 'newsletter.subscribe')}
+            <Icon name="arrow" size={18} class="ic-arrow" />
+          </a>
+        </div>
+        <div class="facts mt-8">
+          <span class="fact"><Icon name="calendar" size={16} />{t(lang, 'newsletter.fact.weekly')}</span>
+          <span class="fact"><Icon name="clock" size={16} />{t(lang, 'newsletter.fact.read')}</span>
+          <span class="fact"><Icon name="layers" size={16} />{t(lang, 'newsletter.fact.editions')}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pb-16 lg:pb-24">
+    <div class="wrap">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h2 class="h2">{t(lang, 'newsletter.archive')}</h2>
+        <a class="link small" href={localePath(other, '/newsletter')} hreflang={other} lang={other}>{t(lang, 'newsletter.other')}</a>
+      </div>
+      {issues.length > 0 ? (
+        <ol class="ruled mt-8" data-reveal-stagger>
+          {issues.map((issue) => (
+            <li>
+              <a href={issuePath(issue)} class="group grid gap-3 py-7 no-underline lg:grid-cols-12 lg:gap-8 lg:py-9">
+                <div class="flex flex-wrap items-center gap-2 lg:col-span-3 lg:flex-col lg:items-start lg:gap-3">
+                  <span class="chip">{editionLabel(issue)}</span>
+                  <time class="small muted" datetime={issue.data.date.toISOString().slice(0, 10)}>{formatIssueDate(issue.data.date, lang)}</time>
+                  {issue.data.draft && <span class="chip chip-ink">{t(lang, 'newsletter.draft.chip')}</span>}
+                </div>
+                <div class="lg:col-span-9">
+                  <h3 class="h3 text-ink transition-colors group-hover:text-rule-deep" set:html={J(issue.data.title)} />
+                  <p class="muted mt-2 max-w-[40em] leading-relaxed" set:html={J(issue.data.lead)} />
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p class="muted mt-6 max-w-[40em] leading-relaxed">{t(lang, 'newsletter.empty')}</p>
+      )}
+    </div>
+  </section>
+
+  <CtaBand title={T('newsletter.cta.title')} desc={T('newsletter.cta.desc')} href={localePath(lang, '/businesses')} label={T('newsletter.cta.label')} />
+</BaseLayout>

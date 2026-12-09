@@ -17,20 +17,30 @@ content:
     path: src/content/newsletter
     filename: '{year}-{month}-{day}-{hour}{minute}-{edition}.md'
     view:
-      fields: [title, edition, date, draft]
+      fields: [title, lang, edition, date, draft]
       primary: title
       sort: [date, title]
       default:
         sort: date
         order: desc
     fields:
+      - name: lang
+        label: 言語
+        type: select
+        required: true
+        default: ja
+        description: 英語版は、日本語版と同じ配信日・号の種類で作ると翻訳としてつながり、言語切り替えで行き来できます。
+        options:
+          values:
+            - { value: ja, label: 日本語 }
+            - { value: en, label: English }
       - name: title
         label: タイトル
         type: string
         required: true
-        description: 60字以内。
+        description: 日本語は60字以内が目安です。
         options:
-          maxlength: 60
+          maxlength: 80
       - name: edition
         label: 号の種類
         type: select
@@ -44,16 +54,16 @@ content:
         label: 配信日（月曜日）
         type: date
         required: true
-        description: ウェブ版のURLにもなります（例 /newsletter/2026-12-14-history/）。
+        description: ウェブ版のURLにもなります（例 /newsletter/2026-12-14-history/）。同じ日・同じ種類・同じ言語の号は作れません。
         options:
           format: yyyy-MM-dd
       - name: lead
         label: リード文
         type: text
         required: true
-        description: 1〜2文、160字以内。一覧ページ、検索結果、メールの冒頭に使われます。
+        description: 1〜2文。一覧ページ、検索結果、メールの冒頭に使われます。
         options:
-          maxlength: 160
+          maxlength: 240
       - name: body
         label: 本文
         type: rich-text
@@ -62,15 +72,15 @@ content:
       - name: takeaway
         label: 中小企業にとっての意味
         type: text
-        description: 本文の後に枠で表示されます。300字以内。
+        description: 本文の後に枠で表示されます。
         options:
-          maxlength: 300
+          maxlength: 400
       - name: x_post
         label: X用の短いバージョン
         type: text
-        description: 120字以内。ウェブ版へのリンクは自動で付きます。
+        description: 日本語は120字、英語は250字まで。ウェブ版へのリンクは自動で付きます。
         options:
-          maxlength: 120
+          maxlength: 250
       - name: cover
         label: カバー画像（任意）
         type: image
@@ -82,4 +92,4 @@ content:
         label: 下書き
         type: boolean
         default: true
-        description: チェックが入っている間は公開サイトに表示されません。完成したら外してください。
+        description: チェックが入っている間は公開サイトに表示されません。完成したら外すと、数分で公開されます。公開後、ページのURLの末尾に ?edit を付けると、メール用・X用のコピーボタンが表示されます。

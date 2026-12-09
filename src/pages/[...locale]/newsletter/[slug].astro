@@ -1,0 +1,117 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import Icon from '../../../components/Icon.astro';
+import { t, localePath, type Lang } from '../../../i18n/utils';
+import { jp } from '../../../i18n/jp';
+import { editionLabel, emailHtml, findTranslation, formatIssueDate, getIssues, issuePath, issueSlug, issueUrl, type Issue } from '../../../lib/newsletter';
+
+export async function getStaticPaths() {
+  const issues = await getIssues();
+  return issues.map((issue) => ({
+    params: { locale: issue.data.lang === 'en' ? 'en' : undefined, slug: issueSlug(issue) },
+    props: { issue, translation: findTranslation(issue, issues) },
+  }));
+}
+
+const { issue, translation } = Astro.props as { issue: Issue; translation?: Issue };
+const { Content } = await render(issue);
+const { lang, title, date, lead, takeaway, x_post, cover, cover_alt, draft } = issue.data;
+const other: Lang = lang === 'ja' ? 'en' : 'ja';
+const T = (key: string) => jp(lang, t(lang, key));
+const J = (html: string) => jp(lang, html);
+const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
+---
+
+<BaseLayout
+  title={`${title} | ${t(lang, 'newsletter.name')}`}
+  description={lead}
+  activePage="newsletter"
+  lang={lang}
+  alternates={Boolean(translation)}
+  switchUrl={translation ? issuePath(translation) : localePath(other, '/newsletter')}
+>
+  <article class="pt-10 pb-16 lg:pt-16 lg:pb-20">
+    <div class="wrap">
+      <div class="mx-auto max-w-[42rem]">
+        <a href={localePath(lang, '/newsletter')} class="link small"><span class="latin">{t(lang, 'newsletter.name')}</span> · {t(lang, 'newsletter.archive')}</a>
+
+        {draft && (
+          <p class="small mt-6 rounded-lg border border-dashed border-rule-soft bg-mist px-4 py-3 text-ink-muted" role="note">{t(lang, 'newsletter.draft')}</p>
+        )}
+
+        <div class="mt-8 flex flex-wrap items-center gap-2">
+          <span class="chip">{editionLabel(issue)}</span>
+          <time class="small muted" datetime={date.toISOString().slice(0, 10)}>{formatIssueDate(date, lang)}</time>
+        </div>
+        <h1 class="h1 mt-5" set:html={J(title)} />
+        <p class="lead mt-6" set:html={J(lead)} />
+
+        {cover && <img src={cover} alt={cover_alt ?? ''} class="mt-10 w-full rounded-xl bg-mist" decoding="async" />}
+
+        <div class="article prose mt-10">
+          <Content />
+        </div>
+
+        {takeaway && (
+          <aside class="mt-12 rounded-lg bg-mint p-6 lg:p-8" aria-label={t(lang, 'newsletter.takeaway')}>
+            <p class="small font-bold text-rule-deep">{t(lang, 'newsletter.takeaway')}</p>
+            <p class="mt-3 leading-relaxed text-ink" set:html={J(takeaway)} />
+          </aside>
+        )}
+
+        <div class="ruled mt-14">
+          <div class="flex flex-col gap-5 py-8 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="font-bold text-ink">{t(lang, 'newsletter.signup.title')}</p>
+              <p class="small muted mt-1">{t(lang, 'newsletter.signup.desc')}</p>
+            </div>
+            <a href="#newsletter-email" class="btn btn-primary shrink-0" data-subscribe>
+              {t(lang, 'newsletter.subscribe')}
+              <Icon name="arrow" size={18} class="ic-arrow" />
+            </a>
+          </div>
+        </div>
+
+        {/* Editor tools: hidden unless the URL has ?edit */}
+        <aside class="mt-10 rounded-lg border border-dashed border-rule p-6" aria-label={t(lang, 'newsletter.tools')} data-editor-tools hidden>
+          <p class="small font-bold text-ink">{t(lang, 'newsletter.tools')}</p>
+          <p class="small muted mt-2 leading-relaxed">{t(lang, 'newsletter.tools.desc')}</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-ghost btn-sm" data-copy="email-html"><Icon name="mail" size={16} />{t(lang, 'newsletter.tools.email')}</button>
+            {xText && <button type="button" class="btn btn-ghost btn-sm" data-copy="x-text"><Icon name="send" size={16} />{t(lang, 'newsletter.tools.x')}</button>}
+          </div>
+          <p class="small mt-3 text-rule-deep" role="status" data-copy-status data-copied={t(lang, 'newsletter.tools.copied')} data-failed={t(lang, 'newsletter.tools.failed')}></p>
+          <template id="email-html" set:html={emailHtml(issue)}></template>
+          <template id="x-text">{xText}</template>
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  <CtaBand title={T('newsletter.cta.title')} desc={T('newsletter.cta.desc')} href={localePath(lang, '/businesses')} label={T('newsletter.cta.label')} />
+</BaseLayout>
+
+<script>
+  const tools = document.querySelector<HTMLElement>('[data-editor-tools]');
+  const status = tools?.querySelector<HTMLElement>('[data-copy-status]');
+
+  if (tools && new URLSearchParams(location.search).has('edit')) tools.hidden = false;
+
+  tools?.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const template = document.getElementById(button.dataset.copy ?? '') as HTMLTemplateElement;
+      const text = template.content.textContent?.trim() ?? '';
+      try {
+        const item: Record<string, Blob> = { 'text/plain': new Blob([text], { type: 'text/plain' }) };
+        if (button.dataset.copy === 'email-html') item['text/html'] = new Blob([template.innerHTML], { type: 'text/html' });
+        await navigator.clipboard.write([new ClipboardItem(item)]);
+        if (status) status.textContent = status.dataset.copied ?? '';
+      } catch (err) {
+        console.error(err);
+        if (status) status.textContent = status.dataset.failed ?? '';
+      }
+    });
+  });
+</script>
