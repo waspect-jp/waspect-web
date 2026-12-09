@@ -10,6 +10,7 @@ for schools, businesses and families in Japan.
 - [BudouX](https://github.com/google/budoux) for build-time Japanese line breaking
 - Images optimized with `astro:assets` (responsive WebP)
 - Hosted on [Netlify](https://netlify.com); forms via Netlify Forms, synced to HubSpot
+  by the `submission-created` event function (see [DESIGN.md](./DESIGN.md#forms))
 
 See [DESIGN.md](./DESIGN.md) for the design system.
 See [ANALYTICS-SEO.md](./ANALYTICS-SEO.md) for Google Analytics, consent,

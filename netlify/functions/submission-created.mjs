@@ -1,11 +1,14 @@
+// Netlify runs this event function for each verified Netlify Forms submission
+// (after spam filtering). It signs the event, so the function can't be called
+// from outside: https://docs.netlify.com/build/functions/trigger-on-events/
 const PORTAL_ID = process.env.HUBSPOT_PORTAL_ID;
 const CONTACT_FORM_ID = process.env.HUBSPOT_CONTACT_FORM_ID;
 const NEWSLETTER_FORM_ID = process.env.HUBSPOT_NEWSLETTER_FORM_ID;
 
 export default async (req) => {
-  const body = await req.json();
-  const formName = body.form_name;
-  const data = body.data || {};
+  const { payload } = await req.json();
+  const formName = payload?.form_name;
+  const data = payload?.data || {};
 
   let hubspotFormId;
   let fields;
@@ -26,6 +29,7 @@ export default async (req) => {
       { name: 'email', value: data.email || '' },
     ];
   } else {
+    console.warn(`Not sent to HubSpot: unknown form "${formName}"`);
     return new Response('Unknown form', { status: 400 });
   }
 
@@ -38,5 +42,10 @@ export default async (req) => {
     }
   );
 
-  return new Response(JSON.stringify({ status: res.status }), { status: 200 });
+  if (!res.ok) {
+    console.error(`HubSpot rejected the ${formName} submission: ${res.status} ${await res.text()}`);
+    return new Response('HubSpot rejected the submission', { status: 502 });
+  }
+
+  return new Response('OK');
 };

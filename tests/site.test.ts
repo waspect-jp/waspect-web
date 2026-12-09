@@ -247,12 +247,21 @@ describe('Netlify forms (HubSpot sync contract)', () => {
   });
 
   it('matches the fields the HubSpot function reads', () => {
-    const fn = readFileSync(join(process.cwd(), 'netlify/functions/hubspot-sync.mjs'), 'utf8');
+    const fn = readFileSync(join(process.cwd(), 'netlify/functions/submission-created.mjs'), 'utf8');
     for (const field of ['name', 'email', 'organization', 'role', 'message', 'identity']) {
       expect(fn, field).toContain(`data.${field}`);
     }
     expect(fn).toContain("formName === 'contact'");
     expect(fn).toContain("formName === 'newsletter'");
+  });
+
+  // A regular function is a public URL; only the event function is limited to verified submissions.
+  it('sends to HubSpot only from the submission-created event function', () => {
+    const dir = join(process.cwd(), 'netlify/functions');
+    const senders = walk(dir)
+      .filter((f) => readFileSync(f, 'utf8').includes('api.hsforms.com'))
+      .map((f) => relative(dir, f));
+    expect(senders).toEqual(['submission-created.mjs']);
   });
 });
 
