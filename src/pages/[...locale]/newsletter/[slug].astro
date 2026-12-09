@@ -5,7 +5,7 @@ import CtaBand from '../../../components/CtaBand.astro';
 import Icon from '../../../components/Icon.astro';
 import { t, localePath, type Lang } from '../../../i18n/utils';
 import { jp } from '../../../i18n/jp';
-import { editionLabel, emailHtml, escapeHtml, findTranslation, formatIssueDate, getIssues, issuePath, issueSlug, issueUrl, type Issue } from '../../../lib/newsletter';
+import { editionLabel, escapeHtml, findTranslation, formatIssueDate, getIssues, issuePath, issueSlug, type Issue } from '../../../lib/newsletter';
 
 export async function getStaticPaths() {
   const issues = await getIssues();
@@ -17,11 +17,10 @@ export async function getStaticPaths() {
 
 const { issue, translation } = Astro.props as { issue: Issue; translation?: Issue };
 const { Content } = await render(issue);
-const { lang, title, date, lead, takeaway, x_post, cover, cover_alt } = issue.data;
+const { lang, title, date, lead, takeaway, cover, cover_alt } = issue.data;
 const other: Lang = lang === 'ja' ? 'en' : 'ja';
 const T = (key: string) => jp(lang, t(lang, key));
 const J = (text: string) => jp(lang, escapeHtml(text));
-const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
 ---
 
 <BaseLayout
@@ -69,19 +68,6 @@ const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
             </a>
           </div>
         </div>
-
-        {/* Editor tools: hidden unless the URL has ?edit */}
-        <aside class="mt-10 rounded-lg border border-dashed border-rule p-6" aria-label={t(lang, 'newsletter.tools')} data-editor-tools hidden>
-          <p class="small font-bold text-ink">{t(lang, 'newsletter.tools')}</p>
-          <p class="small muted mt-2 leading-relaxed">{t(lang, 'newsletter.tools.desc')}</p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button type="button" class="btn btn-ghost btn-sm" data-copy="email-html"><Icon name="mail" size={16} />{t(lang, 'newsletter.tools.email')}</button>
-            {xText && <button type="button" class="btn btn-ghost btn-sm" data-copy="x-text"><Icon name="send" size={16} />{t(lang, 'newsletter.tools.x')}</button>}
-          </div>
-          <p class="small mt-3 text-rule-deep" role="status" data-copy-status data-copied={t(lang, 'newsletter.tools.copied')} data-failed={t(lang, 'newsletter.tools.failed')}></p>
-          <template id="email-html" set:html={emailHtml(issue)}></template>
-          <template id="x-text">{xText}</template>
-        </aside>
       </div>
     </div>
   </article>
@@ -89,25 +75,3 @@ const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
   <CtaBand title={T('newsletter.cta.title')} desc={T('newsletter.cta.desc')} href={localePath(lang, '/businesses')} label={T('newsletter.cta.label')} />
 </BaseLayout>
 
-<script>
-  const tools = document.querySelector<HTMLElement>('[data-editor-tools]');
-  const status = tools?.querySelector<HTMLElement>('[data-copy-status]');
-
-  if (tools && new URLSearchParams(location.search).has('edit')) tools.hidden = false;
-
-  tools?.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const template = document.getElementById(button.dataset.copy ?? '') as HTMLTemplateElement;
-      const text = template.content.textContent?.trim() ?? '';
-      try {
-        const item: Record<string, Blob> = { 'text/plain': new Blob([text], { type: 'text/plain' }) };
-        if (button.dataset.copy === 'email-html') item['text/html'] = new Blob([template.innerHTML], { type: 'text/html' });
-        await navigator.clipboard.write([new ClipboardItem(item)]);
-        if (status) status.textContent = status.dataset.copied ?? '';
-      } catch (err) {
-        console.error(err);
-        if (status) status.textContent = status.dataset.failed ?? '';
-      }
-    });
-  });
-</script>

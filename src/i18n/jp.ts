@@ -51,6 +51,8 @@ export const GLUE_TERMS = [
   '地域課題×AI×英語',
 ];
 
+const ENTITY = /&(?:[a-z0-9#]|<wbr>|\u2060)+;/gi;
+const BREAKS = /<wbr>|\u2060/g;
 const OPEN_WRAPPER = /<span style="word-break:\s*keep-all;\s*overflow-wrap:\s*anywhere;?">/g;
 const CLOSE_BRACKET_PARTICLE = /([」』）])(?:<wbr>)?([はがをにでともへ])/g;
 
@@ -142,5 +144,7 @@ export function jp(lang: Lang, html: string): string {
 
   // Text between tags is one BudouX phrase (or a piece of one); soften the long ones.
   out = out.replace(/>([^<]+)</g, (_m, text: string) => `>${softenLongPhrase(text)}<`);
-  return out;
+
+  // Escaped text (newsletter titles) contains &amp; and &lt;: no break may land inside one.
+  return out.replace(ENTITY, (entity) => entity.replace(BREAKS, ''));
 }

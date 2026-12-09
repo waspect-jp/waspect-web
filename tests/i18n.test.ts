@@ -57,6 +57,11 @@ describe('Japanese phrase breaking (jp)', () => {
     expect(jp('en', 'Hello <strong>world</strong>')).toBe('Hello <strong>world</strong>');
   });
 
+  it('never breaks inside an HTML entity, as in escaped newsletter titles', () => {
+    const out = jp('ja', 'テスト号 &lt;b&gt;&amp;&lt;/b&gt; AT&amp;Tの番狂わせ');
+    expect(out.match(/&[^;\s]*;/g)?.every((entity) => /^&(lt|gt|amp);$/.test(entity))).toBe(true);
+  });
+
   it('wraps Japanese in a .jp span with <wbr> at phrase boundaries and no zero-width spaces', () => {
     const out = jp('ja', 'テクノロジーを翼に、世界を遊び場に');
     expect(out.startsWith('<span class="jp">')).toBe(true);
