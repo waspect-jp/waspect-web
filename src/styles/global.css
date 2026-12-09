@@ -273,6 +273,19 @@ html[lang="ja"] .lead { line-height: 1.9; }
 .prose a:hover { text-decoration-color: currentColor; }
 .prose strong { color: var(--color-ink); font-weight: 700; }
 
+/* Newsletter article body (Markdown from Pages CMS) */
+.article { color: var(--color-ink-soft); line-height: 1.95; }
+.article > * + * { margin-top: 1.25em; }
+.article h2 { margin-top: 2.2em; font-size: var(--fs-h3); font-weight: 700; line-height: 1.5; color: var(--color-ink); }
+.article h3 { margin-top: 1.8em; font-weight: 700; color: var(--color-ink); }
+.article ul { list-style: disc; padding-left: 1.4em; }
+.article ol { list-style: decimal; padding-left: 1.4em; }
+.article li + li { margin-top: 0.4em; }
+.article li::marker { color: var(--color-rule); }
+.article blockquote { border-left: 3px solid var(--color-rule-soft); padding-left: 1.1em; color: var(--color-ink-muted); }
+.article img { border-radius: var(--radius-lg); }
+.article hr { margin-block: 2.5em; border: 0; border-top: 1px solid var(--color-rule-soft); }
+
 /* Facts: small check-marked statements under a hero */
 .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .fact { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--fs-small); color: var(--color-ink-muted); }

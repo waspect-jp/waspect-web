@@ -16,6 +16,27 @@ const SITE = 'https://waspect.jp';
 const ROUTES = ['/', '/schools/', '/businesses/', '/kids/', '/about/', '/contact/'];
 const LOCALIZED = [...ROUTES, ...ROUTES.map((r) => `/en${r}`)];
 
+/**
+ * 番狂わせ.ai is written in Japanese only. Issues are Markdown files whose
+ * URL is /newsletter/<date>-<edition>/; drafts must never reach a production
+ * build (local builds have no Netlify CONTEXT and count as production).
+ */
+const NEWSLETTER_DIR = join(process.cwd(), 'src/content/newsletter');
+const issues = readdirSync(NEWSLETTER_DIR)
+  .filter((f) => f.endsWith('.md'))
+  .map((file) => {
+    const front = readFileSync(join(NEWSLETTER_DIR, file), 'utf8').split('---')[1] ?? '';
+    const field = (name: string) => front.match(new RegExp(`^${name}:\\s*['"]?(.*?)['"]?\\s*$`, 'm'))?.[1] ?? '';
+    return {
+      file,
+      title: field('title'),
+      route: `/newsletter/${field('date').slice(0, 10)}-${field('edition')}/`,
+      draft: field('draft') !== 'false',
+    };
+  });
+const PUBLISHED_ISSUES = issues.filter((i) => !i.draft).map((i) => i.route);
+const JA_ONLY = ['/newsletter/', ...PUBLISHED_ISSUES];
+
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const p = join(dir, entry);
@@ -67,9 +88,13 @@ describe('built pages', () => {
   it('lists exactly the indexable bilingual pages with reciprocal sitemap alternates', () => {
     const sitemap = parse(readFileSync(join(DIST, 'sitemap-0.xml'), 'utf8'), { lowerCaseTagName: false });
     const entries = sitemap.querySelectorAll('url');
-    expect(entries.map((entry) => entry.querySelector('loc')?.text).sort()).toEqual(LOCALIZED.map((route) => `${SITE}${route}`).sort());
+    expect(entries.map((entry) => entry.querySelector('loc')?.text).sort()).toEqual([...LOCALIZED, ...JA_ONLY].map((route) => `${SITE}${route}`).sort());
     for (const entry of entries) {
       const route = (entry.querySelector('loc')?.text ?? '').replace(SITE, '');
+      if (JA_ONLY.includes(route)) {
+        expect(entry.querySelectorAll('xhtml\\:link').find((link) => link.getAttribute('hreflang') === 'en'), route).toBeUndefined();
+        continue;
+      }
       const base = route.replace(/^\/en(?=\/|$)/, '') || '/';
       const alternates = entry.querySelectorAll('xhtml\\:link');
       expect(alternates.find((link) => link.getAttribute('hreflang') === 'ja')?.getAttribute('href')).toBe(`${SITE}${base}`);
@@ -127,11 +152,55 @@ describe('built pages', () => {
     const prefix = lang === 'en' ? '/en/' : '/';
     const offenders = doc
       .querySelectorAll('a[href^="/"]')
+      // links marked with another hreflang (the Japanese-only newsletter) are deliberate
+      .filter((a) => (a.getAttribute('hreflang') ?? lang) === lang)
       .map((a) => a.getAttribute('href') ?? '')
       .filter((href) => href.startsWith(prefix) === false && !href.startsWith('/images/'))
       // the language switch deliberately points at the other locale
       .filter((href) => (lang === 'en' ? href !== (route.replace(/^\/en/, '') || '/') : href !== `/en${route}`));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('newsletter (番狂わせ.ai)', () => {
+  it.each(JA_ONLY)('%s is Japanese only: one h1, canonical, no hreflang, indexable, footer signup', (route) => {
+    const doc = load(route);
+    expect(doc.querySelector('html')?.getAttribute('lang')).toBe('ja');
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')?.trim()).not.toBe('');
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE}${route}`);
+    expect(doc.querySelector('link[hreflang]')).toBeNull();
+    expect(doc.querySelector('meta[name="robots"]')).toBeNull();
+    expect(doc.querySelector('form[name="newsletter"] input[name="email"]')).not.toBeNull();
+    // The language switch goes to the English home page, not a missing /en/newsletter/.
+    expect(doc.querySelector('a[href="/en/newsletter/"]')).toBeNull();
+  });
+
+  it('never ships drafts, and keeps the editor tools hidden', () => {
+    const archive = readFileSync(routeFile('/newsletter/'), 'utf8');
+    for (const issue of issues.filter((i) => i.draft)) {
+      expect(existsSync(routeFile(issue.route)), issue.file).toBe(false);
+      expect(archive, issue.file).not.toContain(issue.title);
+    }
+    for (const route of JA_ONLY) {
+      const doc = load(route);
+      expect(doc.querySelector('[data-editor-tools]')?.hasAttribute('hidden') ?? true, route).toBe(true);
+      expect(doc.text).not.toContain('下書き');
+    }
+  });
+
+  it.each(JA_ONLY)('%s only links to pages that were built', (route) => {
+    for (const a of load(route).querySelectorAll('a[href^="/"]')) {
+      const href = (a.getAttribute('href') ?? '').split('#')[0].split('?')[0];
+      if (!href) continue;
+      const ok = existsSync(join(DIST, href, 'index.html')) || existsSync(join(DIST, href));
+      expect(ok, `${route} links to ${href}`).toBe(true);
+    }
+  });
+
+  it('is linked from the footer in both languages', () => {
+    expect(load('/').querySelector('footer a[href="/newsletter/"]')).not.toBeNull();
+    expect(load('/en/').querySelector('footer a[href="/newsletter/"][hreflang="ja"]')).not.toBeNull();
   });
 });
 

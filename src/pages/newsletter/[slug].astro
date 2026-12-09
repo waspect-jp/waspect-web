@@ -1,0 +1,111 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Icon from '../../components/Icon.astro';
+import { jp } from '../../i18n/jp';
+import { EDITION_LABEL, emailHtml, formatIssueDate, getIssues, issueSlug, issueUrl, type Issue } from '../../lib/newsletter';
+
+export async function getStaticPaths() {
+  const issues = await getIssues();
+  return issues.map((issue) => ({ params: { slug: issueSlug(issue) }, props: { issue } }));
+}
+
+const { issue } = Astro.props as { issue: Issue };
+const { Content } = await render(issue);
+const { title, edition, date, lead, takeaway, x_post, cover, cover_alt, draft } = issue.data;
+const J = (html: string) => jp('ja', html);
+const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
+---
+
+<BaseLayout title={`${title}｜番狂わせ.ai`} description={lead} activePage="newsletter" lang="ja" alternates={false}>
+  <article class="pt-10 pb-16 lg:pt-16 lg:pb-20">
+    <div class="wrap">
+      <div class="mx-auto max-w-[42rem]">
+        <a href="/newsletter/" class="link small"><span class="latin">番狂わせ.ai</span> バックナンバー</a>
+
+        {draft && (
+          <p class="small mt-6 rounded-lg border border-dashed border-rule-soft bg-mist px-4 py-3 text-ink-muted" role="note">
+            下書きです。公開サイトには表示されません。
+          </p>
+        )}
+
+        <div class="mt-8 flex flex-wrap items-center gap-2">
+          <span class="chip">{EDITION_LABEL[edition]}</span>
+          <time class="small muted" datetime={date.toISOString().slice(0, 10)}>{formatIssueDate(date)}</time>
+        </div>
+        <h1 class="h1 mt-5" set:html={J(title)} />
+        <p class="lead mt-6" set:html={J(lead)} />
+
+        {cover && <img src={cover} alt={cover_alt ?? ''} class="mt-10 w-full rounded-xl bg-mist" decoding="async" />}
+
+        <div class="article prose mt-10">
+          <Content />
+        </div>
+
+        {takeaway && (
+          <aside class="mt-12 rounded-lg bg-mint p-6 lg:p-8" aria-label="中小企業にとっての意味">
+            <p class="small font-bold text-rule-deep">中小企業にとっての意味</p>
+            <p class="mt-3 leading-relaxed text-ink" set:html={J(takeaway)} />
+          </aside>
+        )}
+
+        <div class="ruled mt-14">
+          <div class="flex flex-col gap-5 py-8 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="font-bold text-ink">番狂わせ.aiを毎週月曜日に受け取る</p>
+              <p class="small muted mt-1">1〜2分で読めるニュースレターです。いつでも配信停止できます。</p>
+            </div>
+            <a href="#newsletter-email" class="btn btn-primary shrink-0" data-subscribe>
+              無料で購読する
+              <Icon name="arrow" size={18} class="ic-arrow" />
+            </a>
+          </div>
+        </div>
+
+        {/* Editor tools for Mashio: hidden unless the URL has ?edit */}
+        <aside class="mt-10 rounded-lg border border-dashed border-rule p-6" aria-label="編集用ツール" data-editor-tools hidden>
+          <p class="small font-bold text-ink">編集用ツール</p>
+          <p class="small muted mt-2 leading-relaxed">メール本文をHubSpotのメールエディタに貼り付けてください。配信停止リンクと会社情報はHubSpotが自動で追加します。</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-ghost btn-sm" data-copy="email-html"><Icon name="mail" size={16} />メール本文をコピー</button>
+            {xText && <button type="button" class="btn btn-ghost btn-sm" data-copy="x-text"><Icon name="send" size={16} />X用テキストをコピー</button>}
+          </div>
+          <p class="small mt-3 text-rule-deep" role="status" data-copy-status></p>
+          <template id="email-html" set:html={emailHtml(issue)}></template>
+          <template id="x-text">{xText}</template>
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  <CtaBand
+    title={J('AIで、御社の番狂わせを。')}
+    desc={J('ニュースレターで紹介するような仕組みを、御社の業務に合わせて設計・導入します。')}
+    href="/businesses/"
+    label={J('企業向けサービスを見る')}
+  />
+</BaseLayout>
+
+<script>
+  const tools = document.querySelector<HTMLElement>('[data-editor-tools]');
+  const status = tools?.querySelector('[data-copy-status]');
+
+  if (tools && new URLSearchParams(location.search).has('edit')) tools.hidden = false;
+
+  tools?.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const template = document.getElementById(button.dataset.copy ?? '') as HTMLTemplateElement;
+      const text = template.content.textContent?.trim() ?? '';
+      try {
+        const item: Record<string, Blob> = { 'text/plain': new Blob([text], { type: 'text/plain' }) };
+        if (button.dataset.copy === 'email-html') item['text/html'] = new Blob([template.innerHTML], { type: 'text/html' });
+        await navigator.clipboard.write([new ClipboardItem(item)]);
+        if (status) status.textContent = 'コピーしました。';
+      } catch (err) {
+        console.error(err);
+        if (status) status.textContent = 'コピーできませんでした。もう一度お試しください。';
+      }
+    });
+  });
+</script>

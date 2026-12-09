@@ -1,0 +1,85 @@
+# Pages CMS (https://pagescms.org): the editor Mashio uses for 番狂わせ.ai.
+# Mashio signs in at app.pagescms.org with an email invite (no GitHub
+# account needed) and saves straight to `main`. Saving a draft skips the
+# Netlify build (scripts/netlify-ignore.mjs); unticking 下書き publishes.
+#
+# Keep the fields in step with the schema in src/content.config.ts.
+
+media:
+  input: public/uploads/newsletter
+  output: /uploads/newsletter
+  extensions: [jpg, jpeg, png, webp]
+
+content:
+  - name: newsletter
+    label: 番狂わせ.ai
+    type: collection
+    path: src/content/newsletter
+    filename: '{year}-{month}-{day}-{hour}{minute}-{edition}.md'
+    view:
+      fields: [title, edition, date, draft]
+      primary: title
+      sort: [date, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: タイトル
+        type: string
+        required: true
+        description: 60字以内。
+        options:
+          maxlength: 60
+      - name: edition
+        label: 号の種類
+        type: select
+        required: true
+        default: history
+        options:
+          values:
+            - { value: history, label: 歴史編 }
+            - { value: ai-news, label: AIニュース編 }
+      - name: date
+        label: 配信日（月曜日）
+        type: date
+        required: true
+        description: ウェブ版のURLにもなります（例 /newsletter/2026-12-14-history/）。
+        options:
+          format: yyyy-MM-dd
+      - name: lead
+        label: リード文
+        type: text
+        required: true
+        description: 1〜2文、160字以内。一覧ページ、検索結果、メールの冒頭に使われます。
+        options:
+          maxlength: 160
+      - name: body
+        label: 本文
+        type: rich-text
+        required: true
+        description: 1〜2分で読める長さ（800〜1,200字程度）が目安です。
+      - name: takeaway
+        label: 中小企業にとっての意味
+        type: text
+        description: 本文の後に枠で表示されます。300字以内。
+        options:
+          maxlength: 300
+      - name: x_post
+        label: X用の短いバージョン
+        type: text
+        description: 120字以内。ウェブ版へのリンクは自動で付きます。
+        options:
+          maxlength: 120
+      - name: cover
+        label: カバー画像（任意）
+        type: image
+      - name: cover_alt
+        label: カバー画像の説明
+        type: string
+        description: 画像の内容を一文で（読み上げ用）。
+      - name: draft
+        label: 下書き
+        type: boolean
+        default: true
+        description: チェックが入っている間は公開サイトに表示されません。完成したら外してください。

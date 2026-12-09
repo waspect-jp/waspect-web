@@ -39,6 +39,7 @@ export default {
   'footer.newsletter': '最新情報を受け取る',
   'footer.newsletter.desc': 'プログラムの開講情報や、AI・英語教育に関するお知らせをお届けします。',
   'footer.newsletter.placeholder': 'メールアドレス',
+  'footer.newsletter.archive': 'バックナンバーを読む',
   'footer.newsletter.btn': '登録する',
   'footer.newsletter.success': 'ご登録ありがとうございます。',
   'footer.newsletter.error': '登録できませんでした。時間をおいて再度お試しください。',

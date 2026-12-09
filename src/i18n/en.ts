@@ -39,6 +39,7 @@ export default {
   'footer.newsletter': 'Get updates',
   'footer.newsletter.desc': 'Program launches and notes on AI and English education in Japan.',
   'footer.newsletter.placeholder': 'your@email.com',
+  'footer.newsletter.archive': 'Read past issues (in Japanese)',
   'footer.newsletter.btn': 'Subscribe',
   'footer.newsletter.success': 'Thank you for subscribing.',
   'footer.newsletter.error': 'We couldn\'t sign you up. Please try again in a moment.',
