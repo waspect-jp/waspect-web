@@ -171,8 +171,7 @@ describe('newsletter (番狂わせ.ai)', () => {
   it('builds each published issue with a canonical URL, and hreflang only to a translation', () => {
     for (const route of ISSUE_ROUTES) {
       const doc = load(route);
-      // The email copy in <template id="email-html"> has its own <h1>; browsers do not render it.
-      expect(doc.querySelectorAll('h1').filter((h1) => !h1.closest('template')), route).toHaveLength(1);
+      expect(doc.querySelectorAll('h1'), route).toHaveLength(1);
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), route).toBe(`${SITE}${route}`);
       expect(doc.querySelector('meta[name="robots"]'), route).toBeNull();
       expect(doc.querySelectorAll('link[hreflang]').length, route).toBe(UNTRANSLATED.includes(route) ? 0 : 3);
@@ -188,13 +187,10 @@ describe('newsletter (番狂わせ.ai)', () => {
     }
   });
 
-  it('never ships drafts, and keeps the editor tools hidden', () => {
+  it('never ships drafts', () => {
     for (const issue of issues.filter((i) => i.draft)) {
       expect(existsSync(routeFile(issue.route)), issue.file).toBe(false);
       expect(readFileSync(routeFile(issue.lang === 'en' ? '/en/newsletter/' : '/newsletter/'), 'utf8'), issue.file).not.toContain(issue.title);
-    }
-    for (const route of ISSUE_ROUTES) {
-      expect(load(route).querySelector('[data-editor-tools]')?.hasAttribute('hidden'), route).toBe(true);
     }
   });
 

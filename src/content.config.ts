@@ -19,9 +19,6 @@ const newsletter = defineCollection({
     lead: z.string().min(1).max(240),
     // Pages CMS writes empty optional fields as '' or null, so accept both.
     takeaway: z.string().max(400).nullish(),
-    // Not length-checked here: drafts are validated too, so a long draft would
-    // break every build. X shows its own counter when the post is pasted.
-    x_post: z.string().nullish(),
     cover: z.string().nullish(),
     cover_alt: z.string().nullish(),
     draft: z.boolean().default(true),

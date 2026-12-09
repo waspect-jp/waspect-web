@@ -29,7 +29,9 @@ npm run dev
 npm run build
 ```
 
-`npm run build` runs `astro check` (types) and then builds to `dist/`.
+`npm run build` runs `astro check` (types) and then builds to `dist/`. It
+passes `--force` so Astro rebuilds its content cache every time; otherwise a
+deleted newsletter issue could stay online when it was the last one.
 
 ## Editing copy
 
@@ -49,8 +51,9 @@ translation, and the language switch moves between the two.
 - Issues ticked 下書き (draft) are not built: `scripts/netlify-ignore.mjs` skips
   the Netlify build, so drafts cost no credits. Unticking it publishes the issue
   (one production deploy).
-- To send it, open the issue with `?edit` at the end of the URL, copy the email
-  version and paste it into HubSpot, which adds the unsubscribe link.
+- To send it, clone the draft email 「番狂わせ.ai テンプレート（複製して使う）」 in
+  HubSpot and fill in the issue's title, lead and URL. The email is short and
+  links to the issue; HubSpot adds the unsubscribe link and company address.
 - `npm run dev` shows drafts; builds never do.
 
 ## License

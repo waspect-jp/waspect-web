@@ -3,9 +3,6 @@ import { localePath, t, type Lang } from '../i18n/utils';
 
 export type Issue = CollectionEntry<'newsletter'>;
 
-/** https://waspect.jp, from `site` in astro.config.mjs. */
-const SITE = import.meta.env.SITE.replace(/\/$/, '');
-
 /** Drafts show in `astro dev` only; every build leaves them out. */
 const showDrafts = import.meta.env.MODE === 'development';
 
@@ -20,10 +17,6 @@ export function issueSlug(issue: Issue): string {
 
 export function issuePath(issue: Issue): string {
   return localePath(issue.data.lang, `/newsletter/${issueSlug(issue)}`);
-}
-
-export function issueUrl(issue: Issue): string {
-  return `${SITE}${issuePath(issue)}`;
 }
 
 export function editionLabel(issue: Issue): string {
@@ -65,23 +58,3 @@ const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;'
 
 /** CMS fields are plain text: escape them before jp() or any set:html. */
 export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPES[c]);
-
-/**
- * The issue as plain HTML with absolute URLs, for pasting into the HubSpot
- * email editor. HubSpot adds the unsubscribe link and company address itself.
- */
-export function emailHtml(issue: Issue): string {
-  const { lang, title, date, lead, takeaway, cover, cover_alt } = issue.data;
-  return [
-    `<p><strong>${t(lang, 'newsletter.name')} · ${editionLabel(issue)}</strong> ${formatIssueDate(date, lang)}</p>`,
-    `<h1>${escapeHtml(title)}</h1>`,
-    `<p>${escapeHtml(lead)}</p>`,
-    cover && `<p><img src="${escapeHtml(cover)}" alt="${escapeHtml(cover_alt ?? '')}" style="max-width:100%;height:auto"></p>`,
-    issue.rendered?.html,
-    takeaway && `<h2>${t(lang, 'newsletter.takeaway')}</h2><p>${escapeHtml(takeaway)}</p>`,
-    `<p><a href="${issueUrl(issue)}">${t(lang, 'newsletter.web')}</a></p>`,
-  ]
-    .filter(Boolean)
-    .join('\n')
-    .replace(/(src|href)="\/(?!\/)/g, `$1="${SITE}/`);
-}
