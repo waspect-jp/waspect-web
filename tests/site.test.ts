@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse, type HTMLElement } from 'node-html-parser';
-import { t, type Lang } from '../src/i18n/utils';
+import type { Lang } from '../src/i18n/utils';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE = 'https://waspect.jp';
@@ -157,7 +157,7 @@ describe('built pages', () => {
     const prefix = lang === 'en' ? '/en/' : '/';
     const offenders = doc
       .querySelectorAll('a[href^="/"]')
-      // links marked with another hreflang (the Japanese-only newsletter) are deliberate
+      // links marked with another hreflang (newsletter archive ↔ archive) are deliberate
       .filter((a) => (a.getAttribute('hreflang') ?? lang) === lang)
       .map((a) => a.getAttribute('href') ?? '')
       .filter((href) => href.startsWith(prefix) === false && !href.startsWith('/images/'))
@@ -171,7 +171,8 @@ describe('newsletter (番狂わせ.ai)', () => {
   it('builds each published issue with a canonical URL, and hreflang only to a translation', () => {
     for (const route of ISSUE_ROUTES) {
       const doc = load(route);
-      expect(doc.querySelectorAll('h1'), route).toHaveLength(1);
+      // The email copy in <template id="email-html"> has its own <h1>; browsers do not render it.
+      expect(doc.querySelectorAll('h1').filter((h1) => !h1.closest('template')), route).toHaveLength(1);
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), route).toBe(`${SITE}${route}`);
       expect(doc.querySelector('meta[name="robots"]'), route).toBeNull();
       expect(doc.querySelectorAll('link[hreflang]').length, route).toBe(UNTRANSLATED.includes(route) ? 0 : 3);
@@ -192,11 +193,8 @@ describe('newsletter (番狂わせ.ai)', () => {
       expect(existsSync(routeFile(issue.route)), issue.file).toBe(false);
       expect(readFileSync(routeFile(issue.lang === 'en' ? '/en/newsletter/' : '/newsletter/'), 'utf8'), issue.file).not.toContain(issue.title);
     }
-    for (const route of ['/newsletter/', '/en/newsletter/', ...ISSUE_ROUTES]) {
-      const doc = load(route);
-      const lang = route.startsWith('/en/') ? 'en' : 'ja';
-      expect(doc.querySelector('[data-editor-tools]')?.hasAttribute('hidden') ?? true, route).toBe(true);
-      expect(doc.text, route).not.toContain(t(lang, 'newsletter.draft'));
+    for (const route of ISSUE_ROUTES) {
+      expect(load(route).querySelector('[data-editor-tools]')?.hasAttribute('hidden'), route).toBe(true);
     }
   });
 

@@ -4,12 +4,12 @@ import CtaBand from '../../../components/CtaBand.astro';
 import Icon from '../../../components/Icon.astro';
 import { t, localePath, getStaticPaths as gsp, type Lang } from '../../../i18n/utils';
 import { jp } from '../../../i18n/jp';
-import { editionLabel, formatIssueDate, getIssues, issuePath } from '../../../lib/newsletter';
+import { editionLabel, escapeHtml, formatIssueDate, getIssues, issuePath } from '../../../lib/newsletter';
 
 export const getStaticPaths = gsp;
 const { lang } = Astro.props as { lang: Lang };
 const T = (key: string) => jp(lang, t(lang, key));
-const J = (html: string) => jp(lang, html);
+const J = (text: string) => jp(lang, escapeHtml(text));
 
 const issues = (await getIssues()).filter((issue) => issue.data.lang === lang);
 const other: Lang = lang === 'ja' ? 'en' : 'ja';
@@ -51,7 +51,6 @@ const other: Lang = lang === 'ja' ? 'en' : 'ja';
                 <div class="flex flex-wrap items-center gap-2 lg:col-span-3 lg:flex-col lg:items-start lg:gap-3">
                   <span class="chip">{editionLabel(issue)}</span>
                   <time class="small muted" datetime={issue.data.date.toISOString().slice(0, 10)}>{formatIssueDate(issue.data.date, lang)}</time>
-                  {issue.data.draft && <span class="chip chip-ink">{t(lang, 'newsletter.draft.chip')}</span>}
                 </div>
                 <div class="lg:col-span-9">
                   <h3 class="h3 text-ink transition-colors group-hover:text-rule-deep" set:html={J(issue.data.title)} />

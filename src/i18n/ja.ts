@@ -364,8 +364,6 @@ export default {
   'newsletter.empty': '第1号は近日配信予定です。ご登録いただくと、最初の号からお届けします。',
   'newsletter.edition.history': '歴史編',
   'newsletter.edition.ai-news': 'AIニュース編',
-  'newsletter.draft': '下書きです。公開サイトには表示されません。',
-  'newsletter.draft.chip': '下書き',
   'newsletter.takeaway': '中小企業にとっての意味',
   'newsletter.signup.title': '番狂わせ.aiを毎週月曜日に受け取る',
   'newsletter.signup.desc': '1〜2分で読めるニュースレターです。いつでも配信停止できます。',

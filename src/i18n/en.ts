@@ -364,8 +364,6 @@ export default {
   'newsletter.empty': 'No English issues yet. Subscribe to get the first one.',
   'newsletter.edition.history': 'History Edition',
   'newsletter.edition.ai-news': 'AI News Edition',
-  'newsletter.draft': 'Draft: not shown on the live site.',
-  'newsletter.draft.chip': 'Draft',
   'newsletter.takeaway': 'What it means for your business',
   'newsletter.signup.title': 'Get Banguruwase.ai every Monday',
   'newsletter.signup.desc': 'A 1–2 minute read. Unsubscribe any time.',

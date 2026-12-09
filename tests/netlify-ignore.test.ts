@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDraft, onlyDraftsChanged } from '../scripts/netlify-ignore.mjs';
+import { isDraft, onlyDraftsChanged } from '../scripts/draft-changes.mjs';
 
 const issue = (draft: boolean) => `---\ntitle: テスト\nedition: history\ndraft: ${draft}\n---\n\n本文`;
 const DRAFT = 'src/content/newsletter/2026-12-14-0900-history.md';
@@ -19,9 +19,14 @@ describe('Netlify ignore step (skip builds for newsletter drafts)', () => {
     expect(isDraft(null)).toBe(false);
   });
 
-  it('skips new drafts, edits to drafts and image uploads', () => {
+  it('skips new drafts, edits to drafts and new image uploads', () => {
     expect(changed({ [DRAFT]: [null, issue(true)] })).toBe(true);
-    expect(changed({ [DRAFT]: [issue(true), issue(true)], 'public/uploads/newsletter/cover.jpg': [null, 'jpg'] })).toBe(true);
+    expect(changed({ [DRAFT]: [issue(true), issue(true)], 'public/uploads/newsletter/表紙 1.jpg': [null, 'jpg'] })).toBe(true);
+  });
+
+  it('builds when an upload is replaced or deleted, since a published issue may use it', () => {
+    expect(changed({ 'public/uploads/newsletter/cover.jpg': ['old', 'new'] })).toBe(false);
+    expect(changed({ 'public/uploads/newsletter/cover.jpg': ['old', null] })).toBe(false);
   });
 
   it('builds when an issue is published, edited after publishing, unpublished or deleted', () => {

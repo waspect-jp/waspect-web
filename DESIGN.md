@@ -108,9 +108,9 @@ overflow-wrap: anywhere`). No client JavaScript is involved.
 | `/kids/` | Hero with quote · Why · What children learn · Two stages · CTA |
 | `/about/` | Hero (founders) · Story · Founders · Values · Company table · CTA |
 | `/contact/` | Who-are-you shortcuts · Netlify form (`contact`) · address and map |
-| `/newsletter/` | 番狂わせ.ai archive and issues (`/newsletter/<date>-<edition>/`), Japanese only |
+| `/newsletter/` | 番狂わせ.ai archive · issues at `/newsletter/<date>-<edition>/`; an issue may have no translation |
 
-All routes except the newsletter exist in Japanese (default, `/`) and English (`/en/`).
+All routes exist in Japanese (default, `/`) and English (`/en/`), except newsletter issues that have not been translated.
 
 ## Images
 

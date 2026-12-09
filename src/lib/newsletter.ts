@@ -3,10 +3,11 @@ import { localePath, t, type Lang } from '../i18n/utils';
 
 export type Issue = CollectionEntry<'newsletter'>;
 
-const SITE = 'https://waspect.jp';
+/** https://waspect.jp, from `site` in astro.config.mjs. */
+const SITE = import.meta.env.SITE.replace(/\/$/, '');
 
-/** Drafts show in `astro dev` only. Netlify never builds them (see scripts/netlify-ignore.mjs). */
-const showDrafts = import.meta.env.DEV;
+/** Drafts show in `astro dev` only; every build leaves them out. */
+const showDrafts = import.meta.env.MODE === 'development';
 
 /**
  * The URL comes from the send date and edition, so file names do not matter,
@@ -61,7 +62,9 @@ export function findTranslation(issue: Issue, issues: Issue[]): Issue | undefine
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPES[c]);
+
+/** CMS fields are plain text: escape them before jp() or any set:html. */
+export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPES[c]);
 
 /**
  * The issue as plain HTML with absolute URLs, for pasting into the HubSpot

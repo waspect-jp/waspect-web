@@ -40,7 +40,9 @@ boundaries; edit the strings and the breaks follow.
 ## Newsletter (番狂わせ.ai)
 
 Weekly issues live in `src/content/newsletter/` (schema: `src/content.config.ts`)
-and are published at `/newsletter/` in Japanese only.
+and are published at `/newsletter/` (Japanese) and `/en/newsletter/` (English).
+An English issue with the same date and edition as a Japanese one is its
+translation, and the language switch moves between the two.
 
 - Mashio edits them in [Pages CMS](https://app.pagescms.org) (`.pages.yml`),
   signing in with an email invite, and saves straight to `main`.

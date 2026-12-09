@@ -8,52 +8,30 @@
  * unpublished. Anything unexpected (no previous build, git error) builds.
  */
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { onlyDraftsChanged } from './draft-changes.mjs';
 
-const ISSUES = /^src\/content\/newsletter\/[^/]+\.md$/;
-const UPLOADS = /^public\/uploads\/newsletter\//;
+// quotePath=false keeps Japanese file names unescaped, so the path patterns match.
+// The large buffer lets `git show` read uploaded images without failing.
+const git = (...args) =>
+  execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
 
-/** True if the Markdown text is an issue marked `draft: true`. */
-export function isDraft(markdown) {
-  const front = markdown?.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
-  return /^draft:\s*true\s*$/m.test(front);
-}
-
-/**
- * True if every changed file is a newsletter upload or an issue that is a
- * draft now and was a draft (or did not exist) before.
- * `read(ref, path)` returns the file's text at that commit, or null.
- */
-export function onlyDraftsChanged(files, read, before, after) {
-  return (
-    files.length > 0 &&
-    files.every(
-      (file) =>
-        UPLOADS.test(file) ||
-        (ISSUES.test(file) && isDraft(read(after, file)) && (read(before, file) === null || isDraft(read(before, file)))),
-    )
-  );
-}
-
-function gitRead(ref, path) {
+function read(ref, path) {
   try {
-    return execFileSync('git', ['show', `${ref}:${path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return git('show', `${ref}:${path}`);
   } catch {
     return null;
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { CACHED_COMMIT_REF: before, COMMIT_REF: after } = process.env;
-  let skip = false;
-  try {
-    if (before && after && before !== after) {
-      const files = execFileSync('git', ['diff', '--name-only', '--no-renames', before, after], { encoding: 'utf8' }).split('\n').filter(Boolean);
-      skip = onlyDraftsChanged(files, gitRead, before, after);
-    }
-  } catch {
-    skip = false;
+const { CACHED_COMMIT_REF: before, COMMIT_REF: after } = process.env;
+let skip = false;
+try {
+  if (before && after && before !== after) {
+    const files = git('diff', '--name-only', '--no-renames', before, after).split('\n').filter(Boolean);
+    skip = onlyDraftsChanged(files, read, before, after);
   }
-  console.log(skip ? 'Only newsletter drafts changed: skipping the build.' : 'Building.');
-  process.exit(skip ? 0 : 1);
+} catch {
+  skip = false;
 }
+console.log(skip ? 'Only newsletter drafts changed: skipping the build.' : 'Building.');
+process.exit(skip ? 0 : 1);

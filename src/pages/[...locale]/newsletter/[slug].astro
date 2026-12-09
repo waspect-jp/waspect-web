@@ -5,7 +5,7 @@ import CtaBand from '../../../components/CtaBand.astro';
 import Icon from '../../../components/Icon.astro';
 import { t, localePath, type Lang } from '../../../i18n/utils';
 import { jp } from '../../../i18n/jp';
-import { editionLabel, emailHtml, findTranslation, formatIssueDate, getIssues, issuePath, issueSlug, issueUrl, type Issue } from '../../../lib/newsletter';
+import { editionLabel, emailHtml, escapeHtml, findTranslation, formatIssueDate, getIssues, issuePath, issueSlug, issueUrl, type Issue } from '../../../lib/newsletter';
 
 export async function getStaticPaths() {
   const issues = await getIssues();
@@ -17,10 +17,10 @@ export async function getStaticPaths() {
 
 const { issue, translation } = Astro.props as { issue: Issue; translation?: Issue };
 const { Content } = await render(issue);
-const { lang, title, date, lead, takeaway, x_post, cover, cover_alt, draft } = issue.data;
+const { lang, title, date, lead, takeaway, x_post, cover, cover_alt } = issue.data;
 const other: Lang = lang === 'ja' ? 'en' : 'ja';
 const T = (key: string) => jp(lang, t(lang, key));
-const J = (html: string) => jp(lang, html);
+const J = (text: string) => jp(lang, escapeHtml(text));
 const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
 ---
 
@@ -37,10 +37,6 @@ const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
       <div class="mx-auto max-w-[42rem]">
         <a href={localePath(lang, '/newsletter')} class="link small"><span class="latin">{t(lang, 'newsletter.name')}</span> · {t(lang, 'newsletter.archive')}</a>
 
-        {draft && (
-          <p class="small mt-6 rounded-lg border border-dashed border-rule-soft bg-mist px-4 py-3 text-ink-muted" role="note">{t(lang, 'newsletter.draft')}</p>
-        )}
-
         <div class="mt-8 flex flex-wrap items-center gap-2">
           <span class="chip">{editionLabel(issue)}</span>
           <time class="small muted" datetime={date.toISOString().slice(0, 10)}>{formatIssueDate(date, lang)}</time>
@@ -48,7 +44,7 @@ const xText = x_post ? `${x_post}\n${issueUrl(issue)}` : '';
         <h1 class="h1 mt-5" set:html={J(title)} />
         <p class="lead mt-6" set:html={J(lead)} />
 
-        {cover && <img src={cover} alt={cover_alt ?? ''} class="mt-10 w-full rounded-xl bg-mist" decoding="async" />}
+        {cover && <img src={cover} alt={cover_alt ?? ''} class="mt-10 aspect-[16/9] w-full rounded-xl bg-mist object-cover" decoding="async" />}
 
         <div class="article prose mt-10">
           <Content />

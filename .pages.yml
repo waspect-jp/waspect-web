@@ -15,7 +15,7 @@ content:
     label: 番狂わせ.ai
     type: collection
     path: src/content/newsletter
-    filename: '{year}-{month}-{day}-{hour}{minute}-{edition}.md'
+    filename: '{year}-{month}-{day}-{hour}{minute}-{edition}-{lang}.md'
     view:
       fields: [title, lang, edition, date, draft]
       primary: title
@@ -54,7 +54,7 @@ content:
         label: 配信日（月曜日）
         type: date
         required: true
-        description: ウェブ版のURLにもなります（例 /newsletter/2026-12-14-history/）。同じ日・同じ種類・同じ言語の号は作れません。
+        description: ウェブ版のURLにもなります（例 /newsletter/2026-12-14-history/）。公開後に配信日や号の種類を変えるとURLが変わり、送信済みのリンクが切れます。
         options:
           format: yyyy-MM-dd
       - name: lead
