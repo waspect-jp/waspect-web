@@ -123,9 +123,18 @@ logo and the Open Graph image.
 ## Forms
 
 Two Netlify Forms, unchanged in name and field set so the HubSpot sync
-function (`netlify/functions/hubspot-sync.mjs`) keeps working:
+function (`netlify/functions/submission-created.mjs`) keeps working:
 
 - `contact` — `identity`, `name`, `email`, `organization`, `role`, `message`
 - `newsletter` — `email`
 
 Both include the honeypot `bot-field` and a hidden `form-name`.
+
+`submission-created` is a Netlify event function. Netlify calls it after a
+submission passes spam filtering, and it cannot be called over HTTP. It maps
+the fields onto the HubSpot forms set by `HUBSPOT_PORTAL_ID`,
+`HUBSPOT_CONTACT_FORM_ID` and `HUBSPOT_NEWSLETTER_FORM_ID`. If HubSpot
+rejects a submission, the function logs the reason and returns 502. The
+submission stays in Netlify Forms either way. Do not add a regular function
+or an outgoing webhook that posts to HubSpot: either one would be a public
+way to add contacts.
