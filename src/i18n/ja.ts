@@ -19,6 +19,7 @@ export default {
   'nav.schools': '学校向け',
   'nav.businesses': '企業向け',
   'nav.kids': '保護者向け',
+  'nav.newsletter': 'ニュースレター',
   'nav.about': '会社概要',
   'nav.contact': 'お問い合わせ',
   'nav.lang': 'English',

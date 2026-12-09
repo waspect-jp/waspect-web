@@ -370,25 +370,29 @@ a.card:hover .card-media img { transform: scale(1.03); }
 }
 .nav.is-scrolled { border-bottom-color: var(--color-rule-faint); background: rgba(255, 255, 255, 0.94); }
 .nav-link {
+  --nav-pad: 0.625rem;
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0 0.875rem;
+  padding: 0 var(--nav-pad);
   border-radius: 999px;
+  white-space: nowrap;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--color-ink-muted);
   text-decoration: none;
   transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
+/* Tighter below 1280px so five links and the language switch fit one line in English at 1024px. */
+@media (min-width: 1280px) { .nav-link { --nav-pad: 0.875rem; } }
 .nav-link:hover { color: var(--color-ink); background: var(--color-mist); }
 .nav-link[aria-current="page"] { color: var(--color-ink); font-weight: 700; }
 .nav-link[aria-current="page"]::after {
   content: "";
   position: absolute;
-  left: 0.875rem;
-  right: 0.875rem;
+  left: var(--nav-pad);
+  right: var(--nav-pad);
   bottom: 0.25rem;
   height: 2px;
   border-radius: 999px;
@@ -428,6 +432,7 @@ a.card:hover .card-media img { transform: scale(1.03); }
 .menu.is-open .menu-link:nth-child(3) { animation-delay: 140ms; }
 .menu.is-open .menu-link:nth-child(4) { animation-delay: 190ms; }
 .menu.is-open .menu-link:nth-child(5) { animation-delay: 240ms; }
+.menu.is-open .menu-link:nth-child(6) { animation-delay: 290ms; }
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
