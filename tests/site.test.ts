@@ -10,11 +10,37 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse, type HTMLElement } from 'node-html-parser';
+import type { Lang } from '../src/i18n/utils';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE = 'https://waspect.jp';
-const ROUTES = ['/', '/schools/', '/businesses/', '/kids/', '/about/', '/contact/'];
+const ROUTES = ['/', '/schools/', '/businesses/', '/kids/', '/about/', '/contact/', '/newsletter/'];
 const LOCALIZED = [...ROUTES, ...ROUTES.map((r) => `/en${r}`)];
+
+/**
+ * 番狂わせ.ai issues are Markdown files published at /newsletter/<date>-<edition>/
+ * (Japanese) or /en/newsletter/<date>-<edition>/ (English). A Japanese and an
+ * English issue with the same date and edition are translations of each other.
+ * Drafts never reach a build; only `astro dev` shows them.
+ */
+const NEWSLETTER_DIR = join(process.cwd(), 'src/content/newsletter');
+const issues = readdirSync(NEWSLETTER_DIR)
+  .filter((f) => f.endsWith('.md'))
+  .map((file) => {
+    const front = readFileSync(join(NEWSLETTER_DIR, file), 'utf8').split('---')[1] ?? '';
+    const field = (name: string) => front.match(new RegExp(`^${name}:\\s*['"]?(.*?)['"]?\\s*$`, 'm'))?.[1] ?? '';
+    const lang: Lang = field('lang') === 'en' ? 'en' : 'ja';
+    return {
+      file,
+      lang,
+      title: field('title'),
+      route: `${lang === 'en' ? '/en' : ''}/newsletter/${field('date').slice(0, 10)}-${field('edition')}/`,
+      draft: field('draft') !== 'false',
+    };
+  });
+const twin = (route: string) => (route.startsWith('/en/') ? route.slice(3) : `/en${route}`);
+const ISSUE_ROUTES = issues.filter((i) => !i.draft).map((i) => i.route);
+const UNTRANSLATED = ISSUE_ROUTES.filter((route) => !ISSUE_ROUTES.includes(twin(route)));
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -67,9 +93,13 @@ describe('built pages', () => {
   it('lists exactly the indexable bilingual pages with reciprocal sitemap alternates', () => {
     const sitemap = parse(readFileSync(join(DIST, 'sitemap-0.xml'), 'utf8'), { lowerCaseTagName: false });
     const entries = sitemap.querySelectorAll('url');
-    expect(entries.map((entry) => entry.querySelector('loc')?.text).sort()).toEqual(LOCALIZED.map((route) => `${SITE}${route}`).sort());
+    expect(entries.map((entry) => entry.querySelector('loc')?.text).sort()).toEqual([...LOCALIZED, ...ISSUE_ROUTES].map((route) => `${SITE}${route}`).sort());
     for (const entry of entries) {
       const route = (entry.querySelector('loc')?.text ?? '').replace(SITE, '');
+      if (UNTRANSLATED.includes(route)) {
+        expect(entry.querySelectorAll('xhtml\\:link').map((link) => link.getAttribute('href')), route).not.toContain(`${SITE}${twin(route)}`);
+        continue;
+      }
       const base = route.replace(/^\/en(?=\/|$)/, '') || '/';
       const alternates = entry.querySelectorAll('xhtml\\:link');
       expect(alternates.find((link) => link.getAttribute('hreflang') === 'ja')?.getAttribute('href')).toBe(`${SITE}${base}`);
@@ -98,7 +128,7 @@ describe('built pages', () => {
 
   it.each(LOCALIZED)('%s has no leaked translation keys or undefined values', (route) => {
     const text = load(route).querySelector('body')?.text ?? '';
-    expect(text).not.toMatch(/\b(?:home|schools|biz|kids|about|contact|nav|footer|common|meta|notfound)\.[a-z0-9]+(?:\.[a-z0-9]+)+\b/);
+    expect(text).not.toMatch(/\b(?:home|schools|biz|kids|about|contact|nav|footer|common|meta|notfound|newsletter)\.[a-z0-9]+(?:\.[a-z0-9]+)+\b/);
     expect(text).not.toMatch(/\bundefined\b|\[object Object\]|\bNaN\b/);
   });
 
@@ -127,11 +157,61 @@ describe('built pages', () => {
     const prefix = lang === 'en' ? '/en/' : '/';
     const offenders = doc
       .querySelectorAll('a[href^="/"]')
+      // links marked with another hreflang (newsletter archive ↔ archive) are deliberate
+      .filter((a) => (a.getAttribute('hreflang') ?? lang) === lang)
       .map((a) => a.getAttribute('href') ?? '')
       .filter((href) => href.startsWith(prefix) === false && !href.startsWith('/images/'))
       // the language switch deliberately points at the other locale
       .filter((href) => (lang === 'en' ? href !== (route.replace(/^\/en/, '') || '/') : href !== `/en${route}`));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('newsletter (番狂わせ.ai)', () => {
+  it('builds each published issue with a canonical URL, and hreflang only to a translation', () => {
+    for (const route of ISSUE_ROUTES) {
+      const doc = load(route);
+      // The email copy in <template id="email-html"> has its own <h1>; browsers do not render it.
+      expect(doc.querySelectorAll('h1').filter((h1) => !h1.closest('template')), route).toHaveLength(1);
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), route).toBe(`${SITE}${route}`);
+      expect(doc.querySelector('meta[name="robots"]'), route).toBeNull();
+      expect(doc.querySelectorAll('link[hreflang]').length, route).toBe(UNTRANSLATED.includes(route) ? 0 : 3);
+      expect(doc.querySelector('form[name="newsletter"] input[name="email"]'), route).not.toBeNull();
+    }
+  });
+
+  it('switches language to the translation, or to the other archive when there is none', () => {
+    for (const route of ISSUE_ROUTES) {
+      const lang = route.startsWith('/en/') ? 'en' : 'ja';
+      const expected = UNTRANSLATED.includes(route) ? (lang === 'ja' ? '/en/newsletter/' : '/newsletter/') : twin(route);
+      expect(load(route).querySelector('header a.nav-link[lang]')?.getAttribute('href'), route).toBe(expected);
+    }
+  });
+
+  it('never ships drafts, and keeps the editor tools hidden', () => {
+    for (const issue of issues.filter((i) => i.draft)) {
+      expect(existsSync(routeFile(issue.route)), issue.file).toBe(false);
+      expect(readFileSync(routeFile(issue.lang === 'en' ? '/en/newsletter/' : '/newsletter/'), 'utf8'), issue.file).not.toContain(issue.title);
+    }
+    for (const route of ISSUE_ROUTES) {
+      expect(load(route).querySelector('[data-editor-tools]')?.hasAttribute('hidden'), route).toBe(true);
+    }
+  });
+
+  it('only links from issues to pages that were built', () => {
+    for (const route of ISSUE_ROUTES) {
+      for (const a of load(route).querySelectorAll('a[href^="/"]')) {
+        const href = (a.getAttribute('href') ?? '').split('#')[0].split('?')[0];
+        if (!href) continue;
+        const ok = existsSync(join(DIST, href, 'index.html')) || existsSync(join(DIST, href));
+        expect(ok, `${route} links to ${href}`).toBe(true);
+      }
+    }
+  });
+
+  it('is linked from the footer in each language', () => {
+    expect(load('/').querySelector('footer a[href="/newsletter/"]')).not.toBeNull();
+    expect(load('/en/').querySelector('footer a[href="/en/newsletter/"]')).not.toBeNull();
   });
 });
 

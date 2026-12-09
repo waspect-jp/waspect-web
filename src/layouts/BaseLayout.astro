@@ -14,10 +14,14 @@ interface Props {
   lang?: Lang;
   /** Error pages: no canonical/hreflang, robots noindex, language switch goes home. */
   noindex?: boolean;
+  /** false for a page with no twin in the other language (an untranslated newsletter issue): no hreflang. */
+  alternates?: boolean;
+  /** Where the language switch goes, when it is not the same path in the other language. */
+  switchUrl?: string;
 }
 
-const { title, description = '', activePage = '', ogImage, lang = 'ja', noindex = false } = Astro.props;
-const switchUrl = noindex ? (lang === 'ja' ? '/en/' : '/') : undefined;
+const { title, description = '', activePage = '', ogImage, lang = 'ja', noindex = false, alternates = true } = Astro.props;
+const switchUrl = Astro.props.switchUrl ?? (noindex ? (lang === 'ja' ? '/en/' : '/') : undefined);
 const currentPath = Astro.url.pathname;
 ---
 
@@ -36,7 +40,7 @@ const currentPath = Astro.url.pathname;
       href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"
       rel="stylesheet"
     />
-    <SeoMeta title={title} description={description} image={ogImage} url={currentPath} lang={lang} noindex={noindex} />
+    <SeoMeta title={title} description={description} image={ogImage} url={currentPath} lang={lang} noindex={noindex} alternates={alternates} />
     <title>{title}</title>
   </head>
   <body>

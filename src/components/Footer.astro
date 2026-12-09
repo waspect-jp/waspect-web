@@ -74,6 +74,7 @@ const switchUrl = Astro.props.switchUrl ?? switchLangPath(lang, currentPath.repl
       <div class="lg:col-span-3">
         <p class="small font-bold text-ink">{t(lang, 'footer.newsletter')}</p>
         <p class="small muted mt-4 leading-relaxed">{t(lang, 'footer.newsletter.desc')}</p>
+        <a class="small link mt-2 inline-flex min-h-9 items-center" href={localePath(lang, '/newsletter')}>{t(lang, 'footer.newsletter.archive')}</a>
         <form
           id="newsletter-form"
           class="mt-4 flex flex-col gap-2"
@@ -118,6 +119,18 @@ const switchUrl = Astro.props.switchUrl ?? switchLangPath(lang, currentPath.repl
   const form = document.getElementById('newsletter-form') as HTMLFormElement | null;
   const success = document.getElementById('newsletter-success');
   const error = document.getElementById('newsletter-error');
+
+  // "Subscribe" links elsewhere on a page (newsletter pages) jump to this form.
+  document.querySelectorAll<HTMLAnchorElement>('[data-subscribe]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const input = document.getElementById('newsletter-email');
+      if (!input || form?.classList.contains('hidden')) return;
+      event.preventDefault();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      input.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      input.focus({ preventScroll: true });
+    });
+  });
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     error?.classList.add('hidden');

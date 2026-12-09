@@ -273,6 +273,19 @@ html[lang="ja"] .lead { line-height: 1.9; }
 .prose a:hover { text-decoration-color: currentColor; }
 .prose strong { color: var(--color-ink); font-weight: 700; }
 
+/* Newsletter article body (Markdown from Pages CMS) */
+.article { color: var(--color-ink-soft); line-height: 1.95; }
+.article > * + * { margin-top: 1.25em; }
+.article h2 { margin-top: 2.2em; font-size: var(--fs-h3); font-weight: 700; line-height: 1.5; color: var(--color-ink); }
+.article h3 { margin-top: 1.8em; font-weight: 700; color: var(--color-ink); }
+.article ul { list-style: disc; padding-left: 1.4em; }
+.article ol { list-style: decimal; padding-left: 1.4em; }
+.article li + li { margin-top: 0.4em; }
+.article li::marker { color: var(--color-rule); }
+.article blockquote { border-left: 3px solid var(--color-rule-soft); padding-left: 1.1em; color: var(--color-ink-muted); }
+.article img { border-radius: var(--radius-lg); }
+.article hr { margin-block: 2.5em; border: 0; border-top: 1px solid var(--color-rule-soft); }
+
 /* Facts: small check-marked statements under a hero */
 .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .fact { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--fs-small); color: var(--color-ink-muted); }
@@ -357,25 +370,29 @@ a.card:hover .card-media img { transform: scale(1.03); }
 }
 .nav.is-scrolled { border-bottom-color: var(--color-rule-faint); background: rgba(255, 255, 255, 0.94); }
 .nav-link {
+  --nav-pad: 0.625rem;
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0 0.875rem;
+  padding: 0 var(--nav-pad);
   border-radius: 999px;
+  white-space: nowrap;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--color-ink-muted);
   text-decoration: none;
   transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
+/* Tighter below 1280px so five links and the language switch fit one line in English at 1024px. */
+@media (min-width: 1280px) { .nav-link { --nav-pad: 0.875rem; } }
 .nav-link:hover { color: var(--color-ink); background: var(--color-mist); }
 .nav-link[aria-current="page"] { color: var(--color-ink); font-weight: 700; }
 .nav-link[aria-current="page"]::after {
   content: "";
   position: absolute;
-  left: 0.875rem;
-  right: 0.875rem;
+  left: var(--nav-pad);
+  right: var(--nav-pad);
   bottom: 0.25rem;
   height: 2px;
   border-radius: 999px;
@@ -415,6 +432,7 @@ a.card:hover .card-media img { transform: scale(1.03); }
 .menu.is-open .menu-link:nth-child(3) { animation-delay: 140ms; }
 .menu.is-open .menu-link:nth-child(4) { animation-delay: 190ms; }
 .menu.is-open .menu-link:nth-child(5) { animation-delay: 240ms; }
+.menu.is-open .menu-link:nth-child(6) { animation-delay: 290ms; }
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }

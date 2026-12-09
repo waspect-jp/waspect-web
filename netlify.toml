@@ -1,6 +1,8 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Skip builds when a commit only touches newsletter drafts (Pages CMS saves).
+  ignore = "node scripts/netlify-ignore.mjs"
 
 # Preserve the indexed Wix business campaign URL.
 [[redirects]]

@@ -37,6 +37,22 @@ All copy lives in `src/i18n/ja.ts` and `src/i18n/en.ts`, keyed identically.
 Headings and leads are rendered through `jp()` so Japanese wraps at phrase
 boundaries; edit the strings and the breaks follow.
 
+## Newsletter (番狂わせ.ai)
+
+Weekly issues live in `src/content/newsletter/` (schema: `src/content.config.ts`)
+and are published at `/newsletter/` (Japanese) and `/en/newsletter/` (English).
+An English issue with the same date and edition as a Japanese one is its
+translation, and the language switch moves between the two.
+
+- Mashio edits them in [Pages CMS](https://app.pagescms.org) (`.pages.yml`),
+  signing in with an email invite, and saves straight to `main`.
+- Issues ticked 下書き (draft) are not built: `scripts/netlify-ignore.mjs` skips
+  the Netlify build, so drafts cost no credits. Unticking it publishes the issue
+  (one production deploy).
+- To send it, open the issue with `?edit` at the end of the URL, copy the email
+  version and paste it into HubSpot, which adds the unsubscribe link.
+- `npm run dev` shows drafts; builds never do.
+
 ## License
 
 All rights reserved. © Waspect Inc.
